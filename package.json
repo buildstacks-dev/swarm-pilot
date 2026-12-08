@@ -1,0 +1,8 @@
+{
+  "name": "swarm-pilot",
+  "private": true,
+  "type": "module",
+  "description": "A tiny app the swarm's agents build on during the workflow pilot (E0).",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node src/server.mjs", "test": "node --test test/*.test.mjs" }
+}
