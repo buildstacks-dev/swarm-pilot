@@ -6,3 +6,44 @@ A tiny notes app (Node, no dependencies) that the swarm's agents work on during 
 npm test
 npm start   # http://localhost:3000
 ```
+
+## Tags
+
+Notes can carry tags.
+
+**Add tags** when creating a note (`tags` is optional; omitted means no tags):
+
+```bash
+curl -X POST localhost:3000/api/notes -H 'content-type: application/json' -d '{"text":"buy milk","tags":["Home","errands"]}'
+# 201 {"note":{"id":1,"text":"buy milk","tags":["home","errands"],"createdAt":"2026-01-01T00:00:00.000Z"}}
+```
+
+**Replace a note's tags** with `PUT /api/notes/<id>/tags` (404 if the note doesn't exist):
+
+```bash
+curl -X PUT localhost:3000/api/notes/1/tags -H 'content-type: application/json' -d '{"tags":["home"]}'
+# 200 {"note":{...}}
+```
+
+**Filter** notes by tag (the tag is normalized like the rules below; an invalid tag gives 400 `{"error":"invalid tag"}`):
+
+```bash
+curl 'localhost:3000/api/notes?tag=home'
+# 200 {"notes":[{"id":1,"text":"buy milk","tags":["home","errands"],"createdAt":"..."}]}
+```
+
+**Tag counts**, most used first, ties broken alphabetically:
+
+```bash
+curl localhost:3000/api/tags
+# 200 {"tags":[{"tag":"errands","count":1},{"tag":"home","count":1}]}
+```
+
+### Tag rules
+
+- `tags` must be an array of strings.
+- Each tag is trimmed and lowercased.
+- A tag matches `^[a-z0-9][a-z0-9-]{0,29}$`: letters, digits and dashes, not starting with a dash, at most 30 characters; empty is rejected.
+- Duplicates are dropped.
+- At most 10 tags per note.
+- A violation returns 400 with `{"error":"<message>"}`.
