@@ -25,12 +25,14 @@ curl -X PUT localhost:3000/api/notes/1/tags -H 'content-type: application/json' 
 # 200 {"note":{...}}
 ```
 
-**Filter** notes by tag (the tag is normalized like the rules below; an invalid tag gives 400 `{"error":"invalid tag"}`):
+**Filter** the HTML notes list by tag with `GET /?tag=<tag>`. The match is exact (the tag is not normalized), and an unknown tag gives an empty list:
 
 ```bash
-curl 'localhost:3000/api/notes?tag=home'
-# 200 {"notes":[{"id":1,"text":"buy milk","tags":["home","errands"],"createdAt":"..."}]}
+curl 'localhost:3000/?tag=home'
+# 200 text/html: only the notes that have the tag "home"
 ```
+
+`GET /api/notes` has no filter; it always returns every note.
 
 **Tag counts**, most used first, ties broken alphabetically:
 
