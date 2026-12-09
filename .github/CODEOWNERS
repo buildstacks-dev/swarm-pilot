@@ -1,2 +1,6 @@
-# Every change needs the owner's review (enforced by the ruleset once main can be protected).
-* @bikramgupta
+# The reviewer App (swarm-reviewer-staging) approves and merges ordinary changes. Changes to these paths also need
+# the owner's review (ruleset "main: owner-approved PRs with passing checks").
+/.github/ @bikramgupta
+/package.json @bikramgupta
+/package-lock.json @bikramgupta
+/infra/ @bikramgupta
