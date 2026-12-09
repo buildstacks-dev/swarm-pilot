@@ -49,3 +49,20 @@ for (const [name, tags] of Object.entries(bad)) {
 test('PUT tags on unknown id is 404', async () => {
   assert.equal((await put(createApp(), 9, { tags: [] })).status, 404);
 });
+
+test('GET /api/notes?tag= filters by tag', async () => {
+  const app = createApp();
+  await post(app, { text: '1', tags: ['a'] });
+  await post(app, { text: '2', tags: ['a', 'b'] });
+  await post(app, { text: '3', tags: ['b'] });
+  const ids = async (q) => (await (await call(app, '/api/notes' + q)).json()).notes.map((n) => n.id);
+  assert.deepEqual(await ids('?tag=a'), [1, 2]);
+  assert.deepEqual(await ids('?tag=b'), [2, 3]);
+  assert.deepEqual(await ids('?tag=%20A%20'), [1, 2]);
+  assert.deepEqual(await ids('?tag=nope'), []);
+  assert.deepEqual(await ids(''), [1, 2, 3]);
+  const res = await call(app, '/api/notes?tag=bad!');
+  assert.equal(res.status, 400);
+  assert.deepEqual(await res.json(), { error: 'invalid tag' });
+  assert.equal((await call(app, '/api/notes?tag=')).status, 400);
+});

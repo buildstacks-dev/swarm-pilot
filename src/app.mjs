@@ -22,7 +22,12 @@ export function createApp() {
   return async function handle(req) {
     const url = new URL(req.url);
     if (url.pathname === '/api/health') return Response.json({ ok: true });
-    if (url.pathname === '/api/notes' && req.method === 'GET') return Response.json({ notes });
+    if (url.pathname === '/api/notes' && req.method === 'GET') {
+      if (!url.searchParams.has('tag')) return Response.json({ notes });
+      const norm = normalizeTags([url.searchParams.get('tag')]);
+      if (norm.error) return Response.json({ error: 'invalid tag' }, { status: 400 });
+      return Response.json({ notes: notes.filter((n) => n.tags.includes(norm.tags[0])) });
+    }
     if (url.pathname === '/api/notes' && req.method === 'POST') {
       const { text, tags } = await req.json().catch(() => ({}));
       if (typeof text !== 'string' || !text.trim()) return Response.json({ error: 'text is required' }, { status: 400 });
