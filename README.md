@@ -32,7 +32,14 @@ curl 'localhost:3000/?tag=home'
 # 200 text/html: only the notes that have the tag "home"
 ```
 
-`GET /api/notes` has no filter; it always returns every note.
+**Filter the API** with `GET /api/notes?tag=<tag>`. The tag is trimmed and lowercased first, so `?tag=Home` finds notes tagged `home`. The response is `{"notes":[...]}` with only the notes that have the tag; a tag no note has gives `{"notes":[]}`. An invalid tag (including an empty `?tag=`) gives 400 `{"error":"invalid tag"}`. Without `tag`, it returns every note.
+
+```bash
+curl 'localhost:3000/api/notes?tag=Home'
+# 200 {"notes":[{"id":1,"text":"buy milk","tags":["home","errands"],"createdAt":"..."}]}
+curl 'localhost:3000/api/notes?tag=-bad'
+# 400 {"error":"invalid tag"}
+```
 
 **Tag counts**, most used first, ties broken alphabetically:
 
