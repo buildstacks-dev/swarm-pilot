@@ -17,6 +17,9 @@ export function normalizeTags(input) {
   return { tags: out };
 }
 
+const ENT = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ENT[c]);
+
 export function createApp() {
   const notes = [];
   return async function handle(req) {
@@ -47,7 +50,19 @@ export function createApp() {
       note.tags = norm.tags;
       return Response.json({ note });
     }
-    if (url.pathname === '/') return new Response('<!doctype html><title>Notes</title><h1>Notes</h1>', { headers: { 'content-type': 'text/html' } });
+    if (url.pathname === '/api/tags' && req.method === 'GET') {
+      const counts = new Map();
+      for (const n of notes) for (const t of n.tags) counts.set(t, (counts.get(t) || 0) + 1);
+      const tags = [...counts].map(([tag, count]) => ({ tag, count }))
+        .sort((a, b) => b.count - a.count || (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0));
+      return Response.json({ tags });
+    }
+    if (url.pathname === '/') {
+      const tag = url.searchParams.get('tag');
+      const shown = tag ? notes.filter((n) => n.tags.includes(tag)) : notes;
+      const items = shown.map((n) => `<li>${esc(n.text)} ${n.tags.map((t) => `<a href="/?tag=${encodeURIComponent(t)}">${esc(t)}</a>`).join(' ')}</li>`).join('');
+      return new Response(`<!doctype html><title>Notes</title><h1>Notes</h1><ul>${items}</ul>`, { headers: { 'content-type': 'text/html' } });
+    }
     return Response.json({ error: 'not found' }, { status: 404 });
   };
 }
