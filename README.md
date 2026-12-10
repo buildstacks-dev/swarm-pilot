@@ -44,7 +44,14 @@ curl -X POST localhost:3000/api/notes/1/restore
 # 200 {"note":{...}}
 ```
 
-**Publish a note** with `POST /api/notes/<id>/publish`. Each note has a `published` flag; new notes are created with `published: true`, and the list still returns every note. Publish sets the flag and returns `{"note":{...}}` (200); publishing an already published note is idempotent and also returns 200. An unknown id, one that isn't a whole number, or a deleted note gives 404 `{"error":"not found"}`.
+**Drafts (opt-in).** Create a note with `"draft": true` on `POST /api/notes` (it must be a boolean, else 400 `{"error":"draft must be a boolean"}`) and it is created with `published: false`. Notes created without `draft` get `published: true` and are listed as before. A draft is hidden from `GET /api/notes` (with or without `?tag=`), from the `GET /api/tags` counts, and from the HTML page at `/` (and `/?tag=<tag>`), until `POST /api/notes/<id>/publish`. `GET /api/notes/<id>` still returns it.
+
+```bash
+curl -X POST localhost:3000/api/notes -H 'content-type: application/json' -d '{"text":"later","draft":true}'
+# 201 {"note":{"id":2,...,"published":false}}
+```
+
+**Publish a note** with `POST /api/notes/<id>/publish`. Each note has a `published` flag; new notes are created with `published: true`, and drafts stay hidden until published. Publish sets the flag and returns `{"note":{...}}` (200); publishing an already published note is idempotent and also returns 200. An unknown id, one that isn't a whole number, or a deleted note gives 404 `{"error":"not found"}`.
 
 ```bash
 curl -X POST localhost:3000/api/notes/1/publish
