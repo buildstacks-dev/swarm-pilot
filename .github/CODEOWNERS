@@ -4,3 +4,7 @@
 /package.json @bikramgupta
 /package-lock.json @bikramgupta
 /infra/ @bikramgupta
+# Core-journey checks (the owner's rule, M3): a feature PR may not weaken them; changing one is the owner's call.
+/scripts/staging-check.mjs @bikramgupta
+/test/app.test.mjs @bikramgupta
+/test/list.test.mjs @bikramgupta
