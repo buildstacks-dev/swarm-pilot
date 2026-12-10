@@ -24,6 +24,12 @@ curl -X POST localhost:3000/api/notes -H 'content-type: application/json' -d '{"
 curl localhost:3000/api/notes/1
 ```
 
+**Edit a note's text** with `PATCH /api/notes/<id>` and a body like `{"text":"..."}`. The text is trimmed and replaces the old text; tags and `createdAt` stay. It returns `{"note":{...}}` (200). Empty or missing text gives 400 `{"error":"text is required"}`; an unknown id gives 404 `{"error":"not found"}`.
+
+```
+curl -X PATCH localhost:3000/api/notes/1 -H 'content-type: application/json' -d '{"text":"buy oat milk"}'
+```
+
 **Delete a note** with `DELETE /api/notes/<id>`. It returns 204 with no body, and the note leaves the list, `GET /api/notes/<id>` and the tag counts. An id that names no note (including one that isn't a whole number) gives 404 `{"error":"not found"}`, so deleting twice gives 404 the second time.
 
 ```bash

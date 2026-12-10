@@ -48,6 +48,14 @@ export function createApp() {
       if (!note) return Response.json({ error: 'not found' }, { status: 404 });
       return Response.json({ note });
     }
+    if (one && req.method === 'PATCH') {
+      const note = /^[0-9]+$/.test(one[1]) ? notes.find((n) => n.id === Number(one[1])) : undefined;
+      if (!note) return Response.json({ error: 'not found' }, { status: 404 });
+      const { text } = await req.json().catch(() => ({}));
+      if (typeof text !== 'string' || !text.trim()) return Response.json({ error: 'text is required' }, { status: 400 });
+      note.text = text.trim();
+      return Response.json({ note });
+    }
     if (one && req.method === 'DELETE') {
       const i = /^[0-9]+$/.test(one[1]) ? notes.findIndex((n) => n.id === Number(one[1])) : -1;
       if (i < 0) return Response.json({ error: 'not found' }, { status: 404 });
