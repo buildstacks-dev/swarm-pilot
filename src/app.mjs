@@ -22,6 +22,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ENT[c]);
 
 export function createApp() {
   const notes = [];
+  const deleted = [];
   let nextId = 1;
   return async function handle(req) {
     const url = new URL(req.url);
@@ -50,8 +51,17 @@ export function createApp() {
     if (one && req.method === 'DELETE') {
       const i = /^[0-9]+$/.test(one[1]) ? notes.findIndex((n) => n.id === Number(one[1])) : -1;
       if (i < 0) return Response.json({ error: 'not found' }, { status: 404 });
-      notes.splice(i, 1);
+      deleted.push(...notes.splice(i, 1));
       return new Response(null, { status: 204 });
+    }
+    const rest = url.pathname.match(/^\/api\/notes\/([^/]+)\/restore$/);
+    if (rest && req.method === 'POST') {
+      const i = /^[0-9]+$/.test(rest[1]) ? deleted.findIndex((n) => n.id === Number(rest[1])) : -1;
+      if (i < 0) return Response.json({ error: 'not found' }, { status: 404 });
+      const [note] = deleted.splice(i, 1);
+      const at = notes.findIndex((n) => n.id > note.id);
+      notes.splice(at < 0 ? notes.length : at, 0, note);
+      return Response.json({ note });
     }
     const m = url.pathname.match(/^\/api\/notes\/([^/]+)\/tags$/);
     if (m && req.method === 'PUT') {

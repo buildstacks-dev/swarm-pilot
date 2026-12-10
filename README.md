@@ -31,6 +31,13 @@ curl -X DELETE localhost:3000/api/notes/1
 # 204
 ```
 
+**Restore a deleted note** with `POST /api/notes/<id>/restore`. It brings the note back with its id, text, tags and createdAt and returns `{"note":{...}}` (200). A note that isn't deleted, or an id that never existed, gives 404 `{"error":"not found"}`, so restoring twice gives 404 the second time.
+
+```bash
+curl -X POST localhost:3000/api/notes/1/restore
+# 200 {"note":{...}}
+```
+
 **Replace a note's tags** with `PUT /api/notes/<id>/tags` (404 if the note doesn't exist):
 
 ```bash
