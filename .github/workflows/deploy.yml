@@ -1,0 +1,51 @@
+name: deploy
+# Run by the swarm's provisioner (the swarm-host App) for the release agent: one run per deploy,
+# for an exact commit, into a GitHub environment. Staging here is free: the commit's tests, a
+# packaged build, and the core user journey (create a note, then list it) run against the app as
+# staging runs it. The deployment's status records the result; the run is the evidence.
+on:
+  workflow_dispatch:
+    inputs:
+      sha: { description: "Full commit SHA to deploy", required: true }
+      environment: { description: "staging or production", required: true, default: staging }
+      deployment_id: { description: "The GitHub deployment this run carries out", required: false }
+permissions:
+  contents: read
+  deployments: write
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Check inputs
+        env: { SHA: "${{ inputs.sha }}", ENVIRONMENT: "${{ inputs.environment }}" }
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "sha must be a full commit SHA"; exit 1; }
+          [[ "$ENVIRONMENT" == staging || "$ENVIRONMENT" == production ]] || { echo "unknown environment"; exit 1; }
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.sha }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm test
+      - name: Package
+        run: tar czf "swarm-pilot-${{ inputs.sha }}.tgz" package.json src
+      - uses: actions/upload-artifact@v4
+        with:
+          name: swarm-pilot-${{ inputs.environment }}-${{ inputs.sha }}
+          path: swarm-pilot-${{ inputs.sha }}.tgz
+      - name: Staging check (create a note, then list it)
+        run: node scripts/staging-check.mjs
+      - name: Record the result on the deployment
+        if: always() && inputs.deployment_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE: ${{ job.status == 'success' && 'success' || 'failure' }}
+          DEPLOYMENT: ${{ inputs.deployment_id }}
+        run: |
+          [[ "$DEPLOYMENT" =~ ^[0-9]+$ ]] || exit 0
+          gh api -X POST "repos/${{ github.repository }}/deployments/$DEPLOYMENT/statuses" \
+            -f state="$STATE" -f environment="${{ inputs.environment }}" \
+            -f log_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" >/dev/null
