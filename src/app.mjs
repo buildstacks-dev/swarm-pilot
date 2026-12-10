@@ -38,7 +38,7 @@ export function createApp() {
       if (typeof text !== 'string' || !text.trim()) return Response.json({ error: 'text is required' }, { status: 400 });
       const norm = tags === undefined ? { tags: [] } : normalizeTags(tags);
       if (norm.error) return Response.json({ error: norm.error }, { status: 400 });
-      const note = { id: nextId++, text: text.trim(), tags: norm.tags, createdAt: new Date().toISOString() };
+      const note = { id: nextId++, text: text.trim(), tags: norm.tags, createdAt: new Date().toISOString(), published: true };
       notes.push(note);
       return Response.json({ note }, { status: 201 });
     }
@@ -69,6 +69,13 @@ export function createApp() {
       const [note] = deleted.splice(i, 1);
       const at = notes.findIndex((n) => n.id > note.id);
       notes.splice(at < 0 ? notes.length : at, 0, note);
+      return Response.json({ note });
+    }
+    const pub = url.pathname.match(/^\/api\/notes\/([^/]+)\/publish$/);
+    if (pub && req.method === 'POST') {
+      const note = /^[0-9]+$/.test(pub[1]) ? notes.find((n) => n.id === Number(pub[1])) : undefined;
+      if (!note) return Response.json({ error: 'not found' }, { status: 404 });
+      note.published = true;
       return Response.json({ note });
     }
     const m = url.pathname.match(/^\/api\/notes\/([^/]+)\/tags$/);

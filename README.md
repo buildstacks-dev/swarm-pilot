@@ -44,6 +44,13 @@ curl -X POST localhost:3000/api/notes/1/restore
 # 200 {"note":{...}}
 ```
 
+**Publish a note** with `POST /api/notes/<id>/publish`. Each note has a `published` flag; new notes are created with `published: true`, and the list still returns every note. Publish sets the flag and returns `{"note":{...}}` (200); publishing an already published note is idempotent and also returns 200. An unknown id, one that isn't a whole number, or a deleted note gives 404 `{"error":"not found"}`.
+
+```bash
+curl -X POST localhost:3000/api/notes/1/publish
+# 200 {"note":{"id":1,...,"published":true}}
+```
+
 **Replace a note's tags** with `PUT /api/notes/<id>/tags` (404 if the note doesn't exist):
 
 ```bash
