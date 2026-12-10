@@ -18,6 +18,12 @@ curl -X POST localhost:3000/api/notes -H 'content-type: application/json' -d '{"
 # 201 {"note":{"id":1,"text":"buy milk","tags":["home","errands"],"createdAt":"2026-01-01T00:00:00.000Z"}}
 ```
 
+**Read one note** with `GET /api/notes/<id>`. It returns `{"note":{...}}` with its tags (200). An id that names no note, including one that isn't a whole number like `abc` or `1.5`, gives 404 `{"error":"not found"}`.
+
+```bash
+curl localhost:3000/api/notes/1
+```
+
 **Replace a note's tags** with `PUT /api/notes/<id>/tags` (404 if the note doesn't exist):
 
 ```bash

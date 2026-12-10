@@ -40,6 +40,12 @@ export function createApp() {
       notes.push(note);
       return Response.json({ note }, { status: 201 });
     }
+    const one = url.pathname.match(/^\/api\/notes\/([^/]+)$/);
+    if (one && req.method === 'GET') {
+      const note = /^[0-9]+$/.test(one[1]) ? notes.find((n) => n.id === Number(one[1])) : undefined;
+      if (!note) return Response.json({ error: 'not found' }, { status: 404 });
+      return Response.json({ note });
+    }
     const m = url.pathname.match(/^\/api\/notes\/([^/]+)\/tags$/);
     if (m && req.method === 'PUT') {
       const note = notes.find((n) => String(n.id) === m[1]);
