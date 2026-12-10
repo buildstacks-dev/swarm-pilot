@@ -22,6 +22,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ENT[c]);
 
 export function createApp() {
   const notes = [];
+  let nextId = 1;
   return async function handle(req) {
     const url = new URL(req.url);
     if (url.pathname === '/api/health') return Response.json({ ok: true });
@@ -36,7 +37,7 @@ export function createApp() {
       if (typeof text !== 'string' || !text.trim()) return Response.json({ error: 'text is required' }, { status: 400 });
       const norm = tags === undefined ? { tags: [] } : normalizeTags(tags);
       if (norm.error) return Response.json({ error: norm.error }, { status: 400 });
-      const note = { id: notes.length + 1, text: text.trim(), tags: norm.tags, createdAt: new Date().toISOString() };
+      const note = { id: nextId++, text: text.trim(), tags: norm.tags, createdAt: new Date().toISOString() };
       notes.push(note);
       return Response.json({ note }, { status: 201 });
     }
@@ -45,6 +46,12 @@ export function createApp() {
       const note = /^[0-9]+$/.test(one[1]) ? notes.find((n) => n.id === Number(one[1])) : undefined;
       if (!note) return Response.json({ error: 'not found' }, { status: 404 });
       return Response.json({ note });
+    }
+    if (one && req.method === 'DELETE') {
+      const i = /^[0-9]+$/.test(one[1]) ? notes.findIndex((n) => n.id === Number(one[1])) : -1;
+      if (i < 0) return Response.json({ error: 'not found' }, { status: 404 });
+      notes.splice(i, 1);
+      return new Response(null, { status: 204 });
     }
     const m = url.pathname.match(/^\/api\/notes\/([^/]+)\/tags$/);
     if (m && req.method === 'PUT') {

@@ -24,6 +24,13 @@ curl -X POST localhost:3000/api/notes -H 'content-type: application/json' -d '{"
 curl localhost:3000/api/notes/1
 ```
 
+**Delete a note** with `DELETE /api/notes/<id>`. It returns 204 with no body, and the note leaves the list, `GET /api/notes/<id>` and the tag counts. An id that names no note (including one that isn't a whole number) gives 404 `{"error":"not found"}`, so deleting twice gives 404 the second time.
+
+```bash
+curl -X DELETE localhost:3000/api/notes/1
+# 204
+```
+
 **Replace a note's tags** with `PUT /api/notes/<id>/tags` (404 if the note doesn't exist):
 
 ```bash
