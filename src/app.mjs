@@ -28,17 +28,19 @@ export function createApp() {
     const url = new URL(req.url);
     if (url.pathname === '/api/health') return Response.json({ ok: true });
     if (url.pathname === '/api/notes' && req.method === 'GET') {
-      if (!url.searchParams.has('tag')) return Response.json({ notes });
+      const visible = notes.filter((n) => n.published);
+      if (!url.searchParams.has('tag')) return Response.json({ notes: visible });
       const norm = normalizeTags([url.searchParams.get('tag')]);
       if (norm.error) return Response.json({ error: 'invalid tag' }, { status: 400 });
-      return Response.json({ notes: notes.filter((n) => n.tags.includes(norm.tags[0])) });
+      return Response.json({ notes: visible.filter((n) => n.tags.includes(norm.tags[0])) });
     }
     if (url.pathname === '/api/notes' && req.method === 'POST') {
-      const { text, tags } = await req.json().catch(() => ({}));
+      const { text, tags, draft } = await req.json().catch(() => ({}));
       if (typeof text !== 'string' || !text.trim()) return Response.json({ error: 'text is required' }, { status: 400 });
       const norm = tags === undefined ? { tags: [] } : normalizeTags(tags);
       if (norm.error) return Response.json({ error: norm.error }, { status: 400 });
-      const note = { id: nextId++, text: text.trim(), tags: norm.tags, createdAt: new Date().toISOString(), published: true };
+      if (draft !== undefined && typeof draft !== 'boolean') return Response.json({ error: 'draft must be a boolean' }, { status: 400 });
+      const note = { id: nextId++, text: text.trim(), tags: norm.tags, createdAt: new Date().toISOString(), published: draft !== true };
       notes.push(note);
       return Response.json({ note }, { status: 201 });
     }
@@ -90,14 +92,15 @@ export function createApp() {
     }
     if (url.pathname === '/api/tags' && req.method === 'GET') {
       const counts = new Map();
-      for (const n of notes) for (const t of n.tags) counts.set(t, (counts.get(t) || 0) + 1);
+      for (const n of notes) if (n.published) for (const t of n.tags) counts.set(t, (counts.get(t) || 0) + 1);
       const tags = [...counts].map(([tag, count]) => ({ tag, count }))
         .sort((a, b) => b.count - a.count || (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0));
       return Response.json({ tags });
     }
     if (url.pathname === '/') {
       const tag = url.searchParams.get('tag');
-      const shown = tag ? notes.filter((n) => n.tags.includes(tag)) : notes;
+      const pubd = notes.filter((n) => n.published);
+      const shown = tag ? pubd.filter((n) => n.tags.includes(tag)) : pubd;
       const items = shown.map((n) => `<li>${esc(n.text)} ${n.tags.map((t) => `<a href="/?tag=${encodeURIComponent(t)}">${esc(t)}</a>`).join(' ')}</li>`).join('');
       return new Response(`<!doctype html><title>Notes</title><h1>Notes</h1><ul>${items}</ul>`, { headers: { 'content-type': 'text/html' } });
     }
